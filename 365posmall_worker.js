@@ -275,6 +275,8 @@ const INDEXNOW_KEY = "f2b7d4a1c8e35096b1d7f4a2c9e05387"; // IndexNow 키
 /* 페이지 내용을 실제로 고친 날. 사이트맵 lastmod·화면 표기·구조화 데이터가 모두 이 값을 쓴다.
    내용을 바꿔 배포할 때만 손으로 올린다 — 매일 오늘 날짜로 찍지 않는다. */
 const CONTENT_DATE = "2026-09-30";
+/* 대표 페이지(/pos, /card-terminal)만 따로 고친 날 — 2026-12-01 업종별 고르기 보강. 다른 페이지 lastmod 는 CONTENT_DATE 그대로 */
+const HUB_DATE = "2026-12-01";
 const DATA_LABEL   = "2026년 6월";          // 상가(상권)정보 기준 시점
 const DATA_SRC     = "소상공인시장진흥공단 상가(상권)정보";
 const DATA_URL     = "https://www.data.go.kr/data/15083033/fileData.do";
@@ -767,6 +769,13 @@ article figure img{display:block;width:100%;height:auto;border-radius:12px}
 .srow b{min-width:88px;font-size:15px}
 .srow a{font-size:14px;color:var(--blue);font-weight:600}
 .lastmod{font-size:13px;color:var(--muted);margin:10px 0 0}
+article p.concl{margin:16px 0 18px;padding:14px 18px;border-left:4px solid var(--blue);background:var(--soft);border-radius:0 10px 10px 0}
+article p.concl span{display:block}
+article p.concl span+span{margin-top:6px}
+.toc{margin:20px 0;padding:14px 18px;border:1px solid var(--line);border-radius:12px}
+.toc-t{font-weight:800;font-size:13px;color:var(--muted);margin-bottom:6px}
+.toc ol{margin:0;padding-left:20px;font-size:15px;line-height:1.9}
+.toc a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line)}
 .thumb{margin:18px 0 20px}
 .thumb img{display:block;width:100%;height:auto;aspect-ratio:1200/630;border-radius:14px;border:1px solid var(--line)}
 .sumbox{border-left:4px solid var(--blue);background:#F5F8FE}
@@ -935,7 +944,19 @@ function orgLd(){
 function pageFrame(o, inner){
   return "<div class='col rpage'>"+crumbs(o.crumbs)+"<article>"+inner+"</article></div>";
 }
-function lastMod(){ return "<p class=lastmod>최종 수정 <time datetime=\""+CONTENT_DATE+"\">"+korDateStr(CONTENT_DATE)+"</time> · "+BRAND+"</p>"; }
+function lastMod(d){ d=d||CONTENT_DATE; return "<p class=lastmod>최종 수정 <time datetime=\""+d+"\">"+korDateStr(d)+"</time> · "+BRAND+"</p>"; }
+/* 본문 h2 에 id 를 붙이고(없을 때만) 목차를 만든다 */
+function withToc(html){
+  const items=[]; let n=0;
+  const out=html.replace(/<h2(?: id=([\w-]+))?>([\s\S]*?)<\/h2>/g, function(m, id, t){
+    id=id||("s"+(++n)); items.push([id, t.replace(/<[^>]+>/g,"")]); return "<h2 id="+id+">"+t+"</h2>"; });
+  const toc="<nav class=toc aria-label=\"목차\"><div class=toc-t>목차</div><ol>"+items.map(function(x){ return "<li><a href=\"#"+x[0]+"\">"+x[1]+"</a></li>"; }).join("")+"</ol></nav>";
+  return {toc:toc, html:out};
+}
+/* 첫 문단 결론 3줄 */
+function conclBox(lines){
+  return "<p class='lead concl'>"+lines.map(function(x){ return "<span>"+x+"</span>"; }).join("")+"</p>";
+}
 
 
 // ---------- 제품 ----------
@@ -2090,9 +2111,28 @@ function bizGrid(only){
 // ---------- 제품 허브 (/pos · /card-terminal) ----------
 const HUB = {
   "pos":{
-    title:"포스기 설치 안내 — 업종별 구성·비용·설치 절차 | "+BRAND,
-    desc:"포스기(POS)가 하는 일과 구성, 음식점·카페·편의점·미용실 등 12개 업종별 포스기 안내, 비용을 좌우하는 요인과 설치 절차를 정리했습니다.",
-    h1:"포스기 설치 안내 — 업종별 구성과 비용",
+    title:"업종별 포스기 고르기 — 12개 업종 추천 구성과 설치 절차 | "+BRAND,
+    desc:"음식점·카페·편의점·미용실·학원·병의원 등 12개 업종마다 어떤 포스기와 주변기기를 고르면 되는지 한 표로 정리했습니다. 포스기 비용은 구성에 따라 달라 상담 시 안내합니다.",
+    h1:"업종별 포스기 고르기 — 계산대 동선부터 봅니다",
+    concl:["포스기는 업종마다 꼭 써야 하는 기능이 달라서, 업종을 먼저 정하면 구성이 거의 정해집니다.",
+      "음식점·술집은 테이블과 주방 출력, 카페는 옵션 메뉴와 호출, 편의점·마트·정육점은 바코드와 저울, 미용실·학원·헬스장은 회원·수납 관리가 중심입니다.",
+      "포스기 비용은 장비 구성과 계약 방식에 따라 달라 상담 시 안내하며, 아래 12개 업종 표에서 우리 가게 구성을 먼저 확인할 수 있습니다."],
+    pickH:"12개 업종, 어떤 포스기를 고를까",
+    pickCap:"업종별 추천 포스기 구성",
+    pickHead:["업종","추천 포스 형태","꼭 붙일 장비","고를 때 기준"],
+    pick:{
+      restaurant:["테이블 관리형 포스","주방 주문서 프린터","조리하는 자리가 몇 곳으로 나뉘는지"],
+      cafe:["옵션 입력이 빠른 계산대형","주문서·컵 라벨 프린터, 진동벨","계산대 수와 키오스크를 함께 둘지"],
+      mart:["상품·재고형 포스","바코드 스캐너, 금전함","등록할 상품 수와 저울 판매 여부"],
+      beauty:["고객 관리형 태블릿 포스","카드 연동 단말기","디자이너 수, 회차권·정액권 사용"],
+      academy:["수납형 포스 또는 학원 관리 프로그램","영수증 프린터","데스크가 있는지, 관리 프로그램과 이어지는지"],
+      clinic:["진료 프로그램 연동 수납(판매 상품이 있으면 포스 추가)","연동 카드단말기","판매 상품 유무와 수납 창구 수"],
+      gym:["회원 관리형 포스","출입 관리 연동","회원권 종류와 결제 자리(데스크·상담실)"],
+      stay:["객실 관리 연동형 포스","객실 키 관리 연동","대실·숙박 요금제, 야간 무인 운영 여부"],
+      bakery:["계산대형 포스 + 예약 주문","라벨 프린터","케이크 예약 비중과 음료 판매 여부"],
+      pub:["테이블 후불형 포스","주방·바 주문서 프린터 각각","주방과 바가 나뉘는지, 자정 넘는 마감"],
+      butcher:["저울 연동형 포스","연동 저울, 가격·중량 라벨 프린터","무게 판매 여부, 납품·배달 겸업"],
+      unmanned:["결제 키오스크","바코드 스캐너 일체형 결제부","품목 수와 원격 가격 수정 필요 여부"]},
     lead:function(){ return "<p class=lead>포스기(POS)는 주문을 받고, 주방에 넘기고, 결제를 연결하고, 하루 매출을 마감하는 매장 운영 장비입니다. "+DATA_LABEL+" 기준 전국 상가업소 "+fmt(NAT.t)+"곳 가운데 음식점이 "+fmt(NAT.l["음식"])+"곳, 카페가 "+fmt(NAT.s["카페"])+"곳, 편의점이 "+fmt(NAT.s["편의점"])+"곳으로, 포스를 가장 많이 쓰는 업종입니다. 같은 포스기라도 업종마다 필요한 기능과 주변기기가 달라 업종부터 고르는 편이 빠릅니다.</p>"; },
     sum:function(){ return ["전국 음식점 <strong>"+fmt(NAT.l["음식"])+"곳</strong> · 카페 "+fmt(NAT.s["카페"])+"곳 · 편의점 "+fmt(NAT.s["편의점"])+"곳","포스 구성은 <strong>업종</strong>이 정합니다 — 카페·음식점·편의점마다 필요한 장비가 다릅니다","아래에서 <strong>업종</strong>을 고르면 계산대 동선, 장비 구성, 비용 요인을 볼 수 있습니다"]; },
     body:function(){ return "<h2>포스기는 무엇으로 구성되나요</h2>"+
@@ -2101,7 +2141,7 @@ const HUB = {
       "<li><b>프린터</b> — 손님 영수증과 주방 주문서를 출력합니다. 주방이 떨어져 있으면 주방 프린터를 따로 둡니다.</li>"+
       "<li><b>주변기기</b> — 바코드 스캐너, 금전함, 손님용 화면, 진동벨, 키오스크처럼 업종에 따라 붙습니다.</li></ul>"+
       "<h2 id=biz>업종별 포스기 안내</h2><p>업종을 누르면 그 업종의 계산대 동선, 받게 되는 결제 수단, 규모별 포스기 구성, 비용 요인과 설치 순서를 볼 수 있습니다.</p>"+bizGrid("pos")+
-      "<h2>업종별로 필요한 포스기 기능</h2>"+
+      "<h2>전국 매장 수로 본 포스 쓰임</h2>"+
       table("전국 업종별 매장 수와 맞는 구성", ["업종","전국 매장 수","이런 구성이 맞습니다"], POS_ROWS.map(function(r){ return [esc(r[0]), fmt(r[1](NAT)), esc(r[2])]; }), [1])+
       "<h2>포스기 비용은 어떻게 정해지나요</h2>"+
       table("포스기 계약 방식 비교", ["구분","구매","렌탈","약정 조건 설치"], COST_TBL["pos"].map(function(r){ return r.map(esc); }))+
@@ -2109,12 +2149,34 @@ const HUB = {
     faq:[["포스기와 카드단말기 중 무엇이 필요한가요?","결제만 받으면 되는 가게는 카드단말기로 충분합니다. 주문을 주방에 넘기거나, 테이블별로 주문을 쌓거나, 상품·재고와 매출을 관리해야 하면 포스기가 필요합니다. 처음엔 단말기로 시작해 나중에 포스를 붙이는 것도 가능합니다."],
          ["포스기는 사야 하나요, 빌려 쓰나요?","일시 구매, 월 렌탈, 밴(VAN)사 약정을 조건으로 한 설치 방식이 있습니다. 초기 비용과 월 비용, 약정 기간이 방식마다 달라 매장 운영 기간을 기준으로 고르는 편이 좋습니다. 자세한 항목은 비용 구조 안내에 정리했습니다."],
          ["배달 앱 주문도 포스에서 받을 수 있나요?","배달 앱 주문 연동을 지원하는 포스 프로그램이면 매장 주문과 같은 화면에서 받고 매출도 함께 정산할 수 있습니다. 쓰시는 배달 앱을 알려 주시면 연동 여부를 확인합니다."],
-         ["설치하는 데 얼마나 걸리나요?","카드 가맹이 이미 되어 있으면 장비 준비 후 방문 설치와 결제 테스트로 끝납니다. 새로 가맹 신청을 하면 카드사 심사 기간이 더해집니다. 순서는 설치 절차 페이지에 정리했습니다."]]
+         ["설치하는 데 얼마나 걸리나요?","카드 가맹이 이미 되어 있으면 장비 준비 후 방문 설치와 결제 테스트로 끝납니다. 새로 가맹 신청을 하면 카드사 심사 기간이 더해집니다. 순서는 설치 절차 페이지에 정리했습니다."],
+         ["포스기 가격은 얼마인가요?","포스기는 본체 형태, 프린터·스캐너·저울 같은 주변기기, 구매·렌탈·약정 가운데 계약 방식에 따라 금액이 달라져 상담 시 안내합니다. 업종과 계산대 수를 알려 주시면 필요한 장비만 넣어 견적을 드립니다."],
+         ["업종이 두 가지 섞인 가게는 어느 쪽 기준으로 고르나요?","매출이 더 많이 나는 쪽의 계산 방식을 기준으로 잡고, 다른 쪽에 필요한 장비를 더합니다. 빵과 음료를 함께 파는 베이커리 카페라면 빵 계산대를 기준으로 하고 음료 제조대 프린터를 추가하는 식입니다."],
+         ["쓰던 포스기를 두고 카드단말기만 바꿀 수 있나요?","가능한 경우가 많지만, 지금 쓰는 포스 프로그램이 새 단말기와 연동되는지 먼저 확인해야 합니다. 연동이 안 되면 결제 금액을 단말기에 따로 입력해야 해서 계산이 느려집니다."]]
   },
   "card-terminal":{
-    title:"카드단말기 / 토스단말기 설치 안내 — 종류·무선·가맹 서류·수수료 | "+BRAND,
-    desc:"유선·무선·포스 연동형 카드단말기와 손님 화면이 있는 토스단말기의 차이, 무선단말기 통신 방식, 가맹 신청 서류와 우대수수료, 12개 업종별 안내를 정리했습니다.",
-    h1:"카드단말기 / 토스단말기 설치 안내 — 종류, 무선, 가맹 서류",
+    title:"업종별 카드단말기·토스단말기 고르기 — 12개 업종 추천 기종과 요금 | "+BRAND,
+    desc:"음식점·카페·편의점·미용실 등 12개 업종마다 결제하는 자리에 맞는 카드단말기·토스단말기를 한 표로 정리했습니다. 유선 월 9,900원, 무선 90,000원·110,000원(1회), 임대료·관리비 0원.",
+    h1:"업종별 카드단말기·토스단말기 고르기 — 결제하는 자리부터 봅니다",
+    concl:["카드단말기는 업종마다 결제하는 자리가 달라서, 업종을 먼저 보면 맞는 기종이 정해집니다.",
+      "계산대 한 곳에서만 받으면 유선 단독형, 포스를 쓰면 포스 연동형, 테이블·배달·출장처럼 계산대 밖에서 받으면 무선형이 맞습니다.",
+      BRAND+" 카드단말기 요금은 유선 월 9,900원, 무선 90,000원 또는 110,000원(기기값 1회)이며 임대료·관리비는 0원입니다."],
+    pickH:"12개 업종, 어떤 카드단말기를 고를까",
+    pickCap:"업종별 추천 카드단말기 구성",
+    pickHead:["업종","결제하는 자리","추천 기종","함께 확인할 것"],
+    pick:{
+      restaurant:["계산대, 배달 현장","포스 연동형, 배달용은 LTE 무선","나눠 낸 금액이 단말기로 넘어오는지"],
+      cafe:["계산대, 붐빌 때 대기 줄","유선 단독형 또는 포스 연동형","테라스·대기 줄용 무선 1대"],
+      mart:["계산대 여러 곳","계산대마다 포스 연동형","계산대별 단말기 번호 등록"],
+      beauty:["카운터, 출장 시술","소형 단독형 또는 태블릿 포스 연동","담당자별 매출이 나뉘는지"],
+      academy:["데스크 또는 상담실","유선 단독형, 데스크가 없으면 휴대형 무선","수납 프로그램과 연동되는지"],
+      clinic:["수납 창구","진료 프로그램 연동 유선형","쓰는 진료 프로그램과 맞는지"],
+      gym:["데스크, 상담실","데스크는 유선, 상담실은 무선","회원 관리 프로그램 연동"],
+      stay:["프런트, 부대시설","객실 관리 프로그램 연동형","조식당·바비큐장용 무선"],
+      bakery:["계산대, 외부 행사","쟁반 합계를 받는 포스 연동형","행사용 LTE 무선과 배터리"],
+      pub:["테이블","포스 연동 무선형(Wi-Fi·LTE)","구석 테이블까지 신호가 닿는지"],
+      butcher:["계산대, 배달·납품","저울 쓰는 포스와 연동되는 단말기","배달 결제용 LTE 무선"],
+      unmanned:["키오스크·기계 앞","키오스크 결제 모듈 또는 무인 결제 단말기","IC·비접촉 겸용인지"]},
     lead:function(){ return "<p class=lead>카드단말기는 카드와 간편결제를 승인받아 매출을 카드사에 넘기는 결제 장비입니다. 계산대에 두는 유선형, 테이블·야외에서 쓰는 무선형, 포스와 연결하는 연동형, 손님 쪽 화면이 달린 토스단말기처럼 형태가 여럿이라 매장 회선과 결제하는 자리를 먼저 봐야 합니다. "+DATA_LABEL+" 기준 전국 상가업소는 "+fmt(NAT.t)+"곳이고, 그 가운데 소매 "+fmt(NAT.l["소매"])+"곳, 음식 "+fmt(NAT.l["음식"])+"곳처럼 손님을 직접 받는 업종이 카드단말기를 주로 씁니다.</p>"; },
     sum:function(){ return ["전국 상가업소 <strong>"+fmt(NAT.t)+"곳</strong> 가운데 소매 "+fmt(NAT.l["소매"])+"곳 · 음식 "+fmt(NAT.l["음식"])+"곳","기종은 <strong>매장 회선</strong>(인터넷·전화선·LTE)과 결제하는 자리로 고릅니다","카드 수수료율은 <strong>카드사</strong>가 정하며 영세·중소 가맹점은 우대수수료율이 적용됩니다"]; },
     body:function(){ return "<h2>카드단말기·토스단말기 종류</h2>"+
@@ -2134,13 +2196,19 @@ const HUB = {
       "<h2 id=biz>업종별 카드단말기 안내</h2><p>업종을 누르면 그 업종에서 받는 결제 수단, 유선·무선·연동형 기종 선택 기준, 토스단말기를 볼 때 확인할 점을 볼 수 있습니다.</p>"+bizGrid("card-terminal")+
       "<h2>업종 대분류별 카드 결제 특징</h2>"+
       table("전국 업종 대분류별 업소 수", ["대분류","전국 업소 수","결제 특징"], Object.keys(NAT.l).sort(function(a,b){ return NAT.l[b]-NAT.l[a]; }).map(function(k){ return [esc(k), fmt(NAT.l[k]), esc(L_NOTE[k]||"")]; }), [1])+
-      "<h2>카드단말기 비용은 어떻게 정해지나요</h2><p>단말기 기종과 대수, 구매·렌탈·밴사 약정 가운데 계약 방식, LTE 통신비에 따라 달라집니다. 무상 설치는 대개 밴사 약정을 조건으로 하므로 약정 기간과 해지 조건을 먼저 보세요. 항목별 설명은 <a href=\"/cost\">비용 구조 안내</a>에 있습니다.</p>"; },
+      "<h2 id=price>카드단말기 요금</h2>"+
+      table(BRAND+" 카드단말기 요금", ["구분","금액","내는 방식"], [
+        ["유선 카드단말기","월 9,900원","매달"],
+        ["무선 카드단말기","90,000원 또는 110,000원","기기값 1회"],
+        ["임대료·관리비","0원","없음"]])+
+      "<p>무선은 90,000원과 110,000원 두 가지이며, 매장에 맞는 쪽은 상담 때 안내합니다. 포스 연동, 토스단말기, 추가 장비처럼 표에 없는 항목은 상담 시 안내합니다. 다른 곳과 견줄 때는 약정 기간과 해지 조건도 함께 보세요. 항목별 설명은 <a href=\"/cost\">비용 구조 안내</a>에 있습니다.</p>"; },
     faq:[["카드 가맹 신청은 누가 하나요?","카드 가맹은 사업자 명의로 카드사에 신청하고, 보통 단말기를 설치하는 쪽이 밴(VAN)사를 통해 서류 접수를 돕습니다. 필요한 서류는 설치 절차 페이지에 정리했습니다."],
          ["단말기를 무료로 준다는 곳은 무엇이 다른가요?","단말기 값을 받지 않는 대신 밴사와 일정 기간 약정을 거는 경우가 많습니다. 약정 기간, 중도 해지 위약금, 단말기 반납 조건을 계약서로 확인하세요."],
          ["카드 수수료를 단말기 업체가 낮춰 줄 수 있나요?","가맹점 수수료율은 카드사가 정하고, 영세·중소 가맹점은 연 매출 구간에 따른 우대수수료율이 적용됩니다. 단말기 업체가 수수료율 자체를 정하지는 않습니다."],
          ["무선단말기도 카드 가맹이 따로 필요한가요?","사업자의 카드 가맹은 하나로 쓰고, 단말기를 추가할 때는 밴(VAN)사에 단말기를 등록합니다. 이미 가맹된 매장이면 보통 가맹 신청을 새로 하지 않습니다."],
          ["무선단말기 배터리는 얼마나 가나요?","기종과 결제 건수에 따라 다릅니다. 야외 행사처럼 충전이 어려운 곳이면 여분 배터리나 충전 거치대를 함께 준비합니다."],
-         ["가게를 옮기면 단말기를 다시 설치해야 하나요?","주소가 바뀌면 사업자등록 정정과 카드사 가맹 정보 변경이 필요하고, 새 매장 회선에 맞춰 단말기를 다시 설치합니다."]]
+         ["가게를 옮기면 단말기를 다시 설치해야 하나요?","주소가 바뀌면 사업자등록 정정과 카드사 가맹 정보 변경이 필요하고, 새 매장 회선에 맞춰 단말기를 다시 설치합니다."],
+         ["카드단말기 요금은 얼마인가요?","유선 카드단말기는 월 9,900원, 무선 카드단말기는 90,000원 또는 110,000원을 기기값으로 한 번 냅니다. 임대료와 관리비는 0원입니다. 포스 연동이나 추가 장비는 상담 시 안내합니다."]]
   }
 };
 /* 전체 안내 — 사이트 전 페이지 제목 링크(본문 아래, 제목만). /pos 에만 붙인다(홈은 본문에서 이미 전부 링크). */
@@ -2157,17 +2225,26 @@ function allPagesBlock(){
 function productPage(p){
   const H=HUB[p], P=PROD[p], url=SITE+"/"+p;
   const cr=[["홈","/"],[P.name,"/"+p]];
+  /* 업종 12개 추천 구성 표 — 업종 이름은 그 업종의 장비별 안내로 연결 */
+  const pickTbl="<h2 id=pick>"+esc(H.pickH)+"</h2>"+
+    table(H.pickCap, H.pickHead, BIZ.map(function(b){ const c=H.pick[b.key]; return ["<a href=\""+bizUrl(b,p)+"\">"+esc(kw(b))+"</a>"].concat(c.map(esc)); }))+
+    "<p>표의 업종 이름을 누르면 그 업종의 계산대 동선과 규모별 구성, 설치 순서를 자세히 볼 수 있습니다.</p>";
+  const main=withToc(pickTbl+H.body()+
+    "<h2 id=faq>"+esc(P.name)+" 자주 묻는 질문</h2>"+faqBlock(H.faq.map(function(f){ return [f[0], esc(f[1])]; })));
   const inner=
     "<div class='r-eyebrow'>"+esc(P.full)+"</div>"+
-    "<h1>"+esc(H.h1)+"</h1>"+lastMod()+
+    "<h1>"+esc(H.h1)+"</h1>"+lastMod(HUB_DATE)+
+    conclBox(H.concl)+
     thumbFig(p, P.full+" 설치 안내 대표 이미지 — 12개 업종별 안내")+
-    H.lead()+summaryBox(H.sum())+H.body()+
-    "<h2>"+esc(P.name)+" 자주 묻는 질문</h2>"+faqBlock(H.faq.map(function(f){ return [f[0], esc(f[1])]; }))+
+    main.toc+
+    H.lead().replace("<p class=lead>","<p>")+summaryBox(H.sum())+main.html+
     srcNote()+
     ctaBox(P.name+" 상담", "매장 업종과 규모, 지금 쓰는 장비를 알려 주시면 맞는 구성을 정리해 드립니다.")+
     "<div class=near><h3>다른 장비 안내</h3><div class=g>"+PROD_KEYS.filter(function(k){return k!==p;}).map(function(k){ return "<a href=\"/"+k+"\">"+esc(PROD[k].full)+" 안내 →</a>"; }).join("")+"</div></div>"+
     (p==="pos"?allPagesBlock():"");
   const jsonld=[orgLd(),
+    {"@context":"https://schema.org","@type":"WebPage","@id":url+"#webpage","name":H.h1,"url":url,"inLanguage":"ko-KR","description":H.desc,
+     "dateModified":HUB_DATE,"isPartOf":{"@id":SITE+"/#website"},"publisher":orgRef()},
     {"@context":"https://schema.org","@type":"Service","name":P.full+" 설치 안내","serviceType":P.name+" 설치","url":url,"image":ogPng(p),"provider":orgRef(),"areaServed":{"@type":"Country","name":"대한민국"},"description":H.desc,
      "hasOfferCatalog":offerCatalog(P.name+" 설치 서비스", P.name)},
     {"@context":"https://schema.org","@type":"ItemList","name":"업종별 "+P.name+" 안내","numberOfItems":BIZ.length,
@@ -2539,7 +2616,8 @@ const XMLHEAD = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>";
 /* 단일 urlset. lastmod 는 실제로 고친 날(CONTENT_DATE)과 글 발행일만 쓴다. */
 function sitemapAll(){
   let u=XMLHEAD+"<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">";
-  for (const x of pageUrls()) u+="<url><loc>"+x+"</loc><lastmod>"+CONTENT_DATE+"</lastmod></url>";
+  const hubs=PROD_KEYS.map(function(k){ return SITE+"/"+k; });
+  for (const x of pageUrls()) u+="<url><loc>"+x+"</loc><lastmod>"+(hubs.indexOf(x)>=0?HUB_DATE:CONTENT_DATE)+"</lastmod></url>";
   const ps=POSTS_CACHE.rows||[];
   if (ps.length){
     u+="<url><loc>"+POST_ORIGIN+"/post/</loc><lastmod>"+postDate(ps[0])+"</lastmod></url>";
@@ -2855,7 +2933,7 @@ function legacyTarget(path){
    HTML_CACHE_VER: 본문·템플릿을 바꿔 배포할 때 반드시 올린다 — 올리면 이전 캐시는 모두 무시된다.
    postVer(): 글 수 + 최신 발행일. 글이 발행되면 5분(POSTS_CACHE TTL) 안에 모든 키가 바뀐다.
    글 본문만 수정한 경우는 키가 안 바뀐다 — /post/* 는 1시간 뒤 새로 만든다. */
-const HTML_CACHE_VER = "5";   /* 2026-10-26 /pos 전체 안내 링크 묶음 */
+const HTML_CACHE_VER = "6";   /* 2026-12-01 /pos·/card-terminal 업종별 고르기 보강 */
 function postVer(){ const r=POSTS_CACHE.rows||[]; return r.length+"-"+(r[0]?String(r[0].published_at||""):""); }
 function edgeTtl(path){
   if(path.startsWith("/post/")||path==="/sitemap.xml"||path==="/llms.txt"||/^\/(rss|feed|atom)(\.xml)?$/.test(path)) return 3600;
