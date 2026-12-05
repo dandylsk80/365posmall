@@ -2967,6 +2967,8 @@ const HOME_MOVED = new Set(["/list","/sitemap.html","/find","/biz"]);
 
 const __APP = {
   async fetch(request, env, ctx){
+    /* www 는 https 루트 같은 경로·쿼리로 301 (2026-12-06, www DNS 추가 — 작업목록 7-1) */
+    { const __u = new URL(request.url); if (__u.hostname === 'www.365posmall.com') return Response.redirect('https://365posmall.com' + __u.pathname + __u.search, 301); }
     const __blk = blockScraper(request); if(__blk) return __blk;
     const url=new URL(request.url);
     let path=url.pathname;
